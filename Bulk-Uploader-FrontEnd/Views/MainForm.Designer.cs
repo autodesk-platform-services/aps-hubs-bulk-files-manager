@@ -47,7 +47,6 @@ namespace Bulk_Uploader_Electron {
             this.webView21.Location = new System.Drawing.Point(0, 0);
             this.webView21.Name = "webView21";
             this.webView21.Size = new System.Drawing.Size(1280, 768);
-            this.webView21.Source = new System.Uri("http://localhost:8083/", System.UriKind.Absolute);
             this.webView21.TabIndex = 0;
             this.webView21.ZoomFactor = 1D;
             // 

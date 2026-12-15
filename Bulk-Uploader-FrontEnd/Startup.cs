@@ -164,8 +164,6 @@ namespace Bulk_Uploader_Electron
 
             app.UseRouting();
 
-            app.UseHangfireDashboard();
-
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();

@@ -7,8 +7,11 @@ namespace Bulk_Uploader_Electron
     {
         private const string HostUrl = "http://localhost:8083";
 
+        /// <summary>
+        /// WinForms + WebView2 require STA. Do not use async Task Main — await can resume on MTA and break COM (RPC_E_CHANGED_MODE).
+        /// </summary>
         [STAThread]
-        public static async Task Main(string[] args)
+        public static void Main(string[] args)
         {
             AppPaths.EnsureDirectories();
             AppPaths.SetWorkingDirectoryToApplicationBase();
@@ -36,7 +39,7 @@ namespace Bulk_Uploader_Electron
                     Startup.SetApplicationServices(host.Services);
                     ApplicationBootstrap.Initialize(host.Services);
 
-                    await host.StartAsync();
+                    host.StartAsync().GetAwaiter().GetResult();
 
                     Application.SetHighDpiMode(HighDpiMode.SystemAware);
                     Application.EnableVisualStyles();
@@ -57,7 +60,7 @@ namespace Bulk_Uploader_Electron
                 {
                     if (host != null)
                     {
-                        await host.StopAsync();
+                        host.StopAsync().GetAwaiter().GetResult();
                         host.Dispose();
                     }
 
