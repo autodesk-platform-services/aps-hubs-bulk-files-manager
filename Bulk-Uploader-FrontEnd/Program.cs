@@ -1,55 +1,109 @@
+using Bulk_Uploader_Electron.Utils;
+using Serilog;
+
 namespace Bulk_Uploader_Electron
 {
     public class Program
     {
+        private const string HostUrl = "http://localhost:8083";
+
         [STAThread]
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
-            CreateHostBuilder(args).Build().RunAsync();
-            
-            Application.SetHighDpiMode(HighDpiMode.SystemAware);
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
-            
-            //Handle random errors without crashing the application
-            AppDomain.CurrentDomain.FirstChanceException += (sender, e) =>
+            AppPaths.EnsureDirectories();
+            AppPaths.SetWorkingDirectoryToApplicationBase();
+            AppPaths.MigrateLegacyDatabaseIfNeeded();
+
+            Log.Logger = new LoggerConfiguration()
+                .MinimumLevel.Information()
+                .WriteTo.File(AppPaths.LogFilePath, rollingInterval: RollingInterval.Day)
+                .CreateLogger();
+
+            RegisterExceptionLogging();
+
+            if (!SingleInstanceGuard.TryAcquire(out var instanceGuard, out var instanceMessage))
             {
-                if ((e == null) || (e.Exception == null))
+                MessageBox.Show(instanceMessage, "Bulk File Manager", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using (instanceGuard!)
+            {
+                IHost? host = null;
+                try
                 {
-                    return;
+                    host = CreateHostBuilder(args).Build();
+                    Startup.SetApplicationServices(host.Services);
+                    ApplicationBootstrap.Initialize(host.Services);
+
+                    await host.StartAsync();
+
+                    Application.SetHighDpiMode(HighDpiMode.SystemAware);
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    Application.Run(new MainForm());
                 }
-                
-                using (var sw = File.AppendText(@".\exceptions.txt")) 
+                catch (Exception ex)
                 {
-                    sw.WriteLine(e.Exception);
-                }                
+                    Log.Fatal(ex, "Application failed to start");
+                    AppendException(ex);
+                    MessageBox.Show(
+                        $"Bulk File Manager failed to start.\r\n\r\n{ex.Message}\r\n\r\nLog: {AppPaths.LogFilePath}",
+                        "Bulk File Manager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    if (host != null)
+                    {
+                        await host.StopAsync();
+                        host.Dispose();
+                    }
+
+                    Log.CloseAndFlush();
+                }
+            }
+        }
+
+        private static void RegisterExceptionLogging()
+        {
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                if (e.ExceptionObject is Exception ex)
+                {
+                    Log.Fatal(ex, "Unhandled exception");
+                    AppendException(ex);
+                }
             };
 
-            AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+            TaskScheduler.UnobservedTaskException += (_, e) =>
             {
-                if ((e == null) || (e.ExceptionObject == null))
-                {
-                    return;
-                }
-                
-                using (var sw = File.AppendText(@".\exceptions.txt")) 
-                {
-                    sw.WriteLine(e.ExceptionObject);
-                }                
+                Log.Error(e.Exception, "Unobserved task exception");
+                AppendException(e.Exception);
+                e.SetObserved();
             };
         }
 
+        private static void AppendException(Exception ex)
+        {
+            try
+            {
+                File.AppendAllText(AppPaths.ExceptionsLogPath, $"{DateTime.UtcNow:u}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+            }
+            catch
+            {
+                // ignored
+            }
+        }
 
         public static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
+                .UseSerilog()
                 .ConfigureWebHostDefaults(webBuilder =>
                 {
-
-                    // webBuilder.UseElectron(args);
                     webBuilder.UseStartup<Startup>();
-                    
-                    webBuilder.UseUrls("http://localhost:8083");
+                    webBuilder.UseUrls(HostUrl);
                 });
     }
 }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 using Ac.Net.Authentication;
+using Serilog;
 
 namespace Bulk_Uploader_Electron.Controllers;
 
@@ -106,16 +107,34 @@ public class SettingsController: ControllerBase
     
     [HttpGet]
     [Route("api/settings/threeLegged/getAuthUrl")]
-    public async Task<ActionResult> GetAuthUrl()
+    public ActionResult GetAuthUrl()
     {
         try
         {
             var url = ThreeLeggedTokenManager.Instance.AuthUrl();
+            Log.Information("3-legged authorize URL: {AuthUrl}", url);
             return Ok(url);
         }
         catch (Exception e)
         {
-            return Ok("");
+            Log.Error(e, "Failed to build 3-legged authorize URL");
+            return StatusCode(500, new { message = e.Message });
+        }
+    }
+
+    /// <summary>Plain-text authorize URL for debugging (copy from browser while the app is running).</summary>
+    [HttpGet]
+    [Route("api/settings/threeLegged/authUrlText")]
+    public ActionResult GetAuthUrlText()
+    {
+        try
+        {
+            var url = ThreeLeggedTokenManager.Instance.AuthUrl();
+            return Content(url, "text/plain");
+        }
+        catch (Exception e)
+        {
+            return Content($"ERROR: {e.Message}", "text/plain");
         }
     }
     
@@ -137,14 +156,28 @@ public class SettingsController: ControllerBase
 
     [HttpGet]
     [Route("/code")]
-    public async Task<IActionResult> Code([FromQuery] string code)
+    public async Task<IActionResult> Code([FromQuery] string? code, [FromQuery] string? error, [FromQuery] string? error_description)
     {
-        await ThreeLeggedTokenManager.Instance.GetTokenFromRequestCode(code);
-        return new ContentResult 
+        if (!string.IsNullOrEmpty(error))
         {
-            ContentType = "text/html",
-            Content = "<html><script>window.close()</script></html>"
-        };
+            Log.Warning("APS OAuth redirect error: {Error} — {Description}", error, error_description);
+            return Content(
+                $"<html><body style='font-family:sans-serif;padding:1rem'><h2>Sign-in failed</h2><p><b>{System.Net.WebUtility.HtmlEncode(error)}</b></p><p>{System.Net.WebUtility.HtmlEncode(error_description ?? "")}</p><p>Check APS app callback <code>http://localhost:8083/code</code> and API access for 3-legged scopes.</p></body></html>",
+                "text/html");
+        }
+
+        try
+        {
+            await ThreeLeggedTokenManager.Instance.GetTokenFromRequestCode(code);
+            return Content("<html><body>Signed in. You can close this window.<script>window.close()</script></body></html>", "text/html");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "3-legged token exchange failed for /code callback");
+            return Content(
+                $"<html><body style='font-family:sans-serif;padding:1rem'><h2>Token exchange failed</h2><pre>{System.Net.WebUtility.HtmlEncode(ex.Message)}</pre></body></html>",
+                "text/html");
+        }
     }
     
 }

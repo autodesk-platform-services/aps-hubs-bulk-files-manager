@@ -1,0 +1,25 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Bulk File Manager — Error</title>
+    <style>
+        body { font-family: Segoe UI, sans-serif; margin: 2rem; line-height: 1.5; }
+        pre { background: #f4f4f4; padding: 1rem; overflow: auto; white-space: pre-wrap; }
+        code { background: #eee; padding: 0.1rem 0.3rem; }
+    </style>
+</head>
+<body>
+    <h1>Something went wrong</h1>
+    <p>@ViewBag.Message</p>
+    <p>Details may also be in <code>@ViewBag.LogPath</code>.</p>
+    <details>
+        <summary>Technical details</summary>
+        <pre>@ViewBag.Detail</pre>
+    </details>
+    <p>If this persists, see <strong>Troubleshooting</strong> in the repository README (HTTP 500 on localhost).</p>
+</body>
+</html>

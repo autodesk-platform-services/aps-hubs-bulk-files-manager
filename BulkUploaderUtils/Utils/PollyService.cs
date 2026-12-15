@@ -17,19 +17,19 @@ namespace BulkUploaderUtils.Utils
                     {
                         if (r.StatusCode == HttpStatusCode.TooManyRequests)
                         {
-                            return true; // Return true to handle wait and retries
+                            return true;
                         }
                         if (r.IsSuccessStatusCode)
                         {
-                            return false; // Return false for no retries
+                            return false;
                         }
                         if (r.StatusCode == HttpStatusCode.Conflict ||
                             r.StatusCode == HttpStatusCode.BadRequest)
                         {
-                            return false; // Return false for no retries
+                            return false;
                         }
                         Log.Debug($"HttpResponseMessage StatusCode={r.StatusCode}");
-                        return true; // Return true to handle wait and retries
+                        return true;
                     })
                     .Or<Exception>()
                     .WaitAndRetryAsync(
@@ -39,16 +39,14 @@ namespace BulkUploaderUtils.Utils
                             if (r.Result != null && r.Result.Headers.TryGetValues("Retry-After", out var values))
                             {
                                 string retryAfter = values.First();
-                                var tooManyRequestsDelay = Int32.Parse(retryAfter);
+                                var tooManyRequestsDelay = int.Parse(retryAfter);
 
                                 Log.Information($"Retry of HTTP call due to 429 (retryCount={retryCount} delay set for {tooManyRequestsDelay}s)");
                                 return new TimeSpan(0, 0, tooManyRequestsDelay);
                             }
-                            else
-                            {
-                                Log.Debug($"Retry of HTTP call retryCount={retryCount}");
-                                return new TimeSpan(0, 0, 3 * retryCount);
-                            }
+
+                            Log.Debug($"Retry of HTTP call retryCount={retryCount}");
+                            return new TimeSpan(0, 0, 3 * retryCount);
                         },
                         onRetryAsync: async (_, _, _, _) =>
                         {

@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Data.Models;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BulkUploaderUtils.Utils
 {
@@ -13,7 +14,9 @@ namespace BulkUploaderUtils.Utils
         /// </summary>
         static ClassMappings()
         {
-            MapperConfiguration config = new MapperConfiguration(cfg => cfg.AddProfile<MigrationProfiles>());
+            MapperConfiguration config = new MapperConfiguration(
+                cfg => cfg.AddProfile<MigrationProfiles>(),
+                NullLoggerFactory.Instance);
             Mapper = config.CreateMapper();
         }
     }

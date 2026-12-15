@@ -1,4 +1,5 @@
 ﻿using Ac.Net.Authentication.Models;
+using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -186,25 +187,35 @@ namespace Ac.Net.Authentication
         }
 
         /// <inheritdoc/>
-        public async Task GetTokenFromRequestCode(string tokenRequestCode)
+        public async Task GetTokenFromRequestCode(string? tokenRequestCode)
         {
-            var thread = new Thread(async (data) =>
+            if (string.IsNullOrWhiteSpace(tokenRequestCode))
             {
-                Debug.WriteLine("Get from code");
-                try
-                {
-                    var authenticateTokenResponse = await APSClientHelper.AuthClient.GetThreeLeggedTokenAsync(_parameters.ClientId, _parameters.Secret, tokenRequestCode, RedirectUrl);
-                    var tokenData = new TokenData(authenticateTokenResponse.AccessToken, authenticateTokenResponse.RefreshToken, DateTime.Now.AddSeconds(Convert.ToDouble(authenticateTokenResponse.ExpiresIn - 30)));
-                    SetToken(tokenData);
-                    Fetching = false;
-                }
-                catch (Exception ex)
-                {
-                    SetToken(null);
-                    Fetching = false;
-                }
-            });
-            thread.Start();
+                throw new ArgumentException("Authorization code was not returned. Sign-in may have been cancelled.");
+            }
+
+            Fetching = true;
+            try
+            {
+                var authenticateTokenResponse = await APSClientHelper.AuthClient.GetThreeLeggedTokenAsync(
+                    _parameters.ClientId, _parameters.Secret, tokenRequestCode, RedirectUrl);
+                var tokenData = new TokenData(
+                    authenticateTokenResponse.AccessToken,
+                    authenticateTokenResponse.RefreshToken,
+                    DateTime.Now.AddSeconds(Convert.ToDouble(authenticateTokenResponse.ExpiresIn - 30)));
+                SetToken(tokenData);
+            }
+            catch (Exception ex)
+            {
+                SetToken(null);
+                Log.Error(ex, "GetThreeLeggedTokenAsync failed (client_id ends with ...{ClientIdSuffix})", 
+                    _parameters.ClientId?.Length >= 4 ? _parameters.ClientId[^4..] : "????");
+                throw;
+            }
+            finally
+            {
+                Fetching = false;
+            }
         }
 
         /// <inheritdoc/>

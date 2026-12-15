@@ -19,9 +19,9 @@
 [![MIT](https://img.shields.io/badge/License-MIT-blue.svg)](http://opensource.org/licenses/MIT)
 
 # Description
-This is a desktop based application for uploading/downloading the files between the local machine and the folders of Autodesk BIM 360, Autodesk Construction Cloud(ACC), Autodesk BIM360 Teams etc. Application context authentication (2legged token) and user context authentication (3legged token) are supported. The users can download files from single folder or multiple folders. It provides jobs manager of the uploading/downloading and advanced features to track the traffic.
+This is a desktop sample application for uploading and downloading files between a local machine and folders in Autodesk BIM 360, Autodesk Construction Cloud (ACC), Autodesk BIM 360 Teams, and similar hubs. It demonstrates application-context authentication (2-legged token) and user-context authentication (3-legged token). You can work with single or multiple folders, manage upload/download jobs, and track traffic.
 
-This application can be a product level tool for users to batch uploading/downloading files. It is also extensible for those advanced developers to add/adjust functionalities.
+This repository is intended as a **reference sample for developers and power users** who want to see how related **Autodesk Platform Services (APS) APIs** can be used in a real desktop app. It is **not** a formally supported Autodesk product. Maintainers may help with general APS usage questions and issues that affect the sample as published; **specific new features or custom workflows are out of scope** for this repo. If you need additional behavior, **clone or fork the repository** and extend it yourself—the codebase is designed for that. See the [Developer Guide](Documentation/developer-guide.md).
 
 # Thumbnail
 <center>
@@ -48,17 +48,35 @@ This application can be a product level tool for users to batch uploading/downlo
 
     ``git clone https://github.com/autodesk-platform-services/aps-hubs-bulk-files-manager.git``
 
-2. Build the publish version of this application by the following commandline in the root solution folder (same folder of `bulk-file-manager.sln`). This will install required packages automatically and build distributable application at: \aps-hubs-bulk-files-manager\bin\Debug\net8.0-windows\win-x64\publish\
+2. Build a **Release** publish from the solution root (requires Node.js for the React UI on first publish):
 
-    ``dotnet publish -r win-x64``  
+    ``dotnet publish Bulk-Uploader-FrontEnd/Bulk-File-Manager.csproj -c Release -r win-x64``
 
-4. Run the application file `Bulk-File-Manager.exe`, it will launch the tool with login form. Please enter your APS **client id** and **client secret**. This activity will be conducted only once, as the application will save these details in the database for future authentication. If you have already setting file (json), click Import Settings to configure the setting.
+    Output folder: `Bulk-Uploader-FrontEnd\bin\Release\net8.0-windows\win-x64\publish\`
+
+3. Run **`Bulk-File-Manager.exe` from that entire `publish` folder** (do not copy only the `.exe`). The folder must include `ClientApp\dist\` and dependent DLLs. Settings and the local database are stored under `%LocalAppData%\Autodesk\BulkFileManager\`.
+
+4. On first launch, enter your APS **client id** and **client secret** (callback URL in APS portal: `http://localhost:8083/code`), or use **Import Settings** from JSON.
 
   <img src="Documentation/Readme_img.png" width="600" /> 
 
 4. For detailed functionalities and usages, please check [User Guide](Documentation/user-guide.md).
 
-5. If you are developer who want to debug or extend the ability of this tool, please also check the [Developer Guide](Documentation/developer-guide.md). The notes would be useful when you testing with the code.
+5. If you are a developer who wants to debug or extend this tool, see the [Developer Guide](Documentation/developer-guide.md).
+
+## Troubleshooting
+
+### HTTP ERROR 500 on `localhost` when the window opens
+
+The UI loads `http://localhost:8083` inside WebView2. A **500** means the embedded web host failed (not APS).
+
+1. **Run from the full publish folder** — confirm `ClientApp\dist\index.html` exists beside the `.exe`.
+2. **Only one instance** — close all `Bulk-File-Manager.exe` in Task Manager; a previous run may still hold port **8083**.
+3. **Prerequisites** — [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+4. **Reset local data** — exit the app, delete `%LocalAppData%\Autodesk\BulkFileManager\Bulk-Uploader.db` (and `-wal` / `-shm` if present), then restart and re-enter APS credentials.
+5. **Logs** — `%LocalAppData%\Autodesk\BulkFileManager\logs\` and `exceptions.txt` in the same folder.
+
+See also GitHub issues [#3](https://github.com/autodesk-platform-services/aps-hubs-bulk-files-manager/issues/3) and [#4](https://github.com/autodesk-platform-services/aps-hubs-bulk-files-manager/issues/4).
 
 ## Further Reading
 - [Upload Documents to BIM360 or ACC](https://aps.autodesk.com/en/docs/bim360/v1/tutorials/document-management/upload-document-s3/): the workflow how to upload a local file to folder of BIM360 or ACC.

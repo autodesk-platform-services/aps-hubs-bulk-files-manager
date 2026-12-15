@@ -13,7 +13,8 @@ public class AppSettings : IAuthParamProvider
     public string ClientSecret { get; set; } = "";
     public string RefreshToken { get; set; } = "";
     public List<Scopes> ForgeTwoLegScope => new() { Scopes.DataRead, Scopes.DataWrite, Scopes.DataCreate, Scopes.BucketRead};
-    public List<Scopes> ForgeThreeLegScope => new() { Scopes.DataRead, Scopes.DataWrite, Scopes.DataCreate, Scopes.BucketRead};
+    // OSS (bucket:read) is not enabled on all apps for authorization-code flow; uploads use app token where needed.
+    public List<Scopes> ForgeThreeLegScope => new() { Scopes.DataRead, Scopes.DataWrite, Scopes.DataCreate };
     public string FileWorkerCount { get; set; } = "10";
     public string FolderWorkerCount { get; set; } = "10";
 

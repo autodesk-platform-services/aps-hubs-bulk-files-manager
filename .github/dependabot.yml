@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      microsoft:
+        patterns:
+          - "Microsoft.*"
+          - "System.*"
+      aps-sdk:
+        patterns:
+          - "Autodesk.*"
+    open-pull-requests-limit: 10
+
+  - package-ecosystem: "npm"
+    directory: "/Bulk-Uploader-FrontEnd/ClientApp"
+    schedule:
+      interval: "weekly"
+    groups:
+      frontend:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 10

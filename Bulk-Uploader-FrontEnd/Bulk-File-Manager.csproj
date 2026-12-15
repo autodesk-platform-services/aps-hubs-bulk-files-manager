@@ -5,7 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
-    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Single-file publish omits SQLite native e_sqlite3; app exits on startup without a window -->
+    <PublishSingleFile>false</PublishSingleFile>
     <Nullable>enable</Nullable>
     <RootNamespace>Bulk_Uploader_Electron</RootNamespace>
     <ApplicationIcon>Resources\autodesk_icon.ico</ApplicationIcon>
@@ -13,33 +14,46 @@
     <SpaProxyServerUrl>https://localhost:3000</SpaProxyServerUrl>
     <SpaProxyLaunchCommand>npm start</SpaProxyLaunchCommand>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
+    <!-- MSBuild often lacks Node on PATH (e.g. IDE open before Node install). Override with -p:NodeJsDir=... -->
+    <_NodeJsDir Condition="'$(NodeJsDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(NodeJsDir)'))</_NodeJsDir>
+    <_NodeJsDir Condition="'$(_NodeJsDir)' == '' and Exists('$(ProgramFiles)\nodejs\node.exe')">$(ProgramFiles)\nodejs\</_NodeJsDir>
+    <_NodeJsDir Condition="'$(_NodeJsDir)' == '' and Exists('$(LOCALAPPDATA)\Programs\node\node.exe')">$(LOCALAPPDATA)\Programs\node\</_NodeJsDir>
+    <NpmExe Condition="'$(NpmExe)' == '' and '$(_NodeJsDir)' != ''">$(_NodeJsDir)npm.cmd</NpmExe>
+    <NpmExe Condition="'$(NpmExe)' == ''">npm.cmd</NpmExe>
+    <NodeExe Condition="'$(NodeExe)' == '' and '$(_NodeJsDir)' != ''">$(_NodeJsDir)node.exe</NodeExe>
+    <NodeExe Condition="'$(NodeExe)' == ''">node</NodeExe>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Autodesk.Authentication" Version="1.0.0" />
     <PackageReference Include="Autodesk.DataManagement" Version="1.0.0" />
     <PackageReference Include="Autodesk.Oss" Version="1.0.1" />
     <PackageReference Include="AutodeskPlatformServices.Core" Version="0.1.8" />
-    <PackageReference Include="AutoMapper" Version="12.0.1" />
+    <PackageReference Include="AutoMapper" Version="15.1.4" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <PackageReference Include="Bogus" Version="34.0.2" />
-    <PackageReference Include="ElectronNET.API" Version="23.6.1" />
-    <PackageReference Include="ExcelMapper" Version="6.0.612" />
+    <PackageReference Include="ElectronNET.API" Version="23.6.2" />
+    <PackageReference Include="ExcelMapper" Version="6.0.712" />
     <PackageReference Include="Flurl" Version="3.0.7" />
     <PackageReference Include="Flurl.Http" Version="3.2.4" />
-    <PackageReference Include="Hangfire" Version="1.8.21" />
-    <PackageReference Include="Hangfire.Core" Version="1.8.21" />
+    <PackageReference Include="Hangfire" Version="1.8.25" />
+    <PackageReference Include="Hangfire.Core" Version="1.8.25" />
     <PackageReference Include="Hangfire.MemoryStorage" Version="1.8.1.2" />
     <PackageReference Include="Hangfire.Storage.SQLite" Version="0.4.2" />
     <PackageReference Include="Microsoft.ClearScript.V8" Version="7.0.0" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.1901.177" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="Polly" Version="7.2.4" />
+    <PackageReference Include="RestSharp" Version="114.1.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.1" />
     <PackageReference Include="Serilog" Version="4.3.0" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="8.0.20" />
-    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="8.0.20" />
-    <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="8.0.20" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.9" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.9" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.9">
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="8.0.34" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="8.0.34" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.23" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -78,17 +92,28 @@
   </ItemGroup>
   <Target Name="DebugEnsureNodeEnv" BeforeTargets="Build" Condition=" '$(Configuration)' == 'Debug' And !Exists('$(SpaRoot)node_modules') ">
     <!-- Ensure Node.js is installed -->
-    <Exec Command="node --version" ContinueOnError="true">
+    <Exec Command="&quot;$(NodeExe)&quot; --version" ContinueOnError="true">
       <Output TaskParameter="ExitCode" PropertyName="ErrorCode" />
     </Exec>
-    <Error Condition="'$(ErrorCode)' != '0'" Text="Node.js is required to build and run this project. To continue, please install Node.js from https://nodejs.org/, and then restart your command prompt or IDE." />
+    <Error Condition="'$(ErrorCode)' != '0'" Text="Node.js is required to build and run this project. Install from https://nodejs.org/, restart your terminal/IDE, or pass -p:NodeJsDir=&quot;C:\Program Files\nodejs&quot; to dotnet publish." />
     <Message Importance="high" Text="Restoring dependencies using 'npm'. This may take several minutes..." />
-    <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" />
+    <PropertyGroup>
+      <_NpmInstallCommand Condition="'$(_NodeJsDir)' != ''">cmd /c &quot;set PATH=$(_NodeJsDir);%PATH%&amp;&amp; &quot;$(NpmExe)&quot; install&quot;</_NpmInstallCommand>
+      <_NpmInstallCommand Condition="'$(_NodeJsDir)' == ''">&quot;$(NpmExe)&quot; install</_NpmInstallCommand>
+    </PropertyGroup>
+    <Exec WorkingDirectory="$(SpaRoot)" Command="$(_NpmInstallCommand)" />
   </Target>
   <Target Name="PublishRunWebpack" AfterTargets="ComputeFilesToPublish">
     <!-- As part of publishing, ensure the JS resources are freshly built in production mode -->
-    <Exec WorkingDirectory="$(SpaRoot)" Command="npm ci" />
-    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
+    <Error Condition="!Exists('$(NpmExe)')" Text="npm not found at '$(NpmExe)'. Install Node.js or set -p:NodeJsDir to your node folder (e.g. C:\Program Files\nodejs)." />
+    <PropertyGroup>
+      <_NpmCiCommand Condition="'$(_NodeJsDir)' != ''">cmd /c &quot;set PATH=$(_NodeJsDir);%PATH%&amp;&amp; &quot;$(NpmExe)&quot; ci&quot;</_NpmCiCommand>
+      <_NpmCiCommand Condition="'$(_NodeJsDir)' == ''">&quot;$(NpmExe)&quot; ci</_NpmCiCommand>
+      <_NpmBuildCommand Condition="'$(_NodeJsDir)' != ''">cmd /c &quot;set PATH=$(_NodeJsDir);%PATH%&amp;&amp; &quot;$(NpmExe)&quot; run build&quot;</_NpmBuildCommand>
+      <_NpmBuildCommand Condition="'$(_NodeJsDir)' == ''">&quot;$(NpmExe)&quot; run build</_NpmBuildCommand>
+    </PropertyGroup>
+    <Exec WorkingDirectory="$(SpaRoot)" Command="$(_NpmCiCommand)" />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="$(_NpmBuildCommand)" />
     <!-- Include the newly-built files in the publish output -->
     <ItemGroup>
       <DistFiles Include="$(SpaRoot)dist\**" />

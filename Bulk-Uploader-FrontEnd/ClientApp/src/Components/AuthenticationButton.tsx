@@ -41,12 +41,12 @@ export function AuthenticationButton() {
                 onClick={()=>logout.mutate()}
                 variant={isAuthenticated ? 'outlined' : 'contained'}
             >App (2-Legged)</Button>
-            <a href={authUrl} target={"_blank"} rel="noopener noreferrer">
             <Button
                 color={'warning'}
                 onClick={login}
+                disabled={!authUrl}
                 variant={isAuthenticated ? 'contained' : 'outlined'}
-            >User (3-Legged)</Button></a>   
+            >User (3-Legged)</Button>
         </ButtonGroup>
         <IconButton>
             <Sync onClick={()=>window.location.reload()}/>

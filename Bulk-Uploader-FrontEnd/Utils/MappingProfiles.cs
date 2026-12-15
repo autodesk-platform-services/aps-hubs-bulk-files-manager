@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Bulk_Uploader_Electron.Models;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bulk_Uploader_Electron.Utils
 {
@@ -13,7 +14,9 @@ namespace Bulk_Uploader_Electron.Utils
         /// </summary>
         static ClassMappings()
         {
-            MapperConfiguration config = new MapperConfiguration(cfg => cfg.AddProfile<MigrationProfiles>());
+            MapperConfiguration config = new MapperConfiguration(
+                cfg => cfg.AddProfile<MigrationProfiles>(),
+                NullLoggerFactory.Instance);
             Mapper = config.CreateMapper();
         }
     }
