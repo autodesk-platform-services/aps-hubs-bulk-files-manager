@@ -28,7 +28,7 @@
     <PackageReference Include="Autodesk.DataManagement" Version="1.0.0" />
     <PackageReference Include="Autodesk.Oss" Version="1.0.1" />
     <PackageReference Include="AutodeskPlatformServices.Core" Version="0.1.8" />
-    <PackageReference Include="AutoMapper" Version="15.1.4" />
+    <PackageReference Include="AutoMapper" Version="17.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <PackageReference Include="Bogus" Version="34.0.2" />
     <PackageReference Include="ElectronNET.API" Version="23.6.2" />
