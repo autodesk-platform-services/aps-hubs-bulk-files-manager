@@ -29,7 +29,7 @@
     <PackageReference Include="Autodesk.Oss" Version="1.0.1" />
     <PackageReference Include="AutodeskPlatformServices.Core" Version="0.1.8" />
     <PackageReference Include="AutoMapper" Version="15.1.4" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
     <PackageReference Include="Bogus" Version="34.0.2" />
     <PackageReference Include="ElectronNET.API" Version="23.6.2" />
     <PackageReference Include="ExcelMapper" Version="6.0.712" />
@@ -44,7 +44,7 @@
     <PackageReference Include="RestSharp" Version="114.1.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.1" />
     <PackageReference Include="Serilog" Version="4.4.2" />
-    <PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="Serilog.Extensions.Hosting" Version="11.0.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="8.0.34" />
     <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="8.0.34" />
