@@ -9,7 +9,7 @@
   <ItemGroup>
     <PackageReference Include="Autodesk.Authentication" Version="1.0.0" />
     <PackageReference Include="Flurl.Http" Version="3.2.4" />
-    <PackageReference Include="Fody" Version="6.6.4">
+    <PackageReference Include="Fody" Version="6.9.3">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
