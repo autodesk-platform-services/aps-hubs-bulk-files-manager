@@ -42,9 +42,5 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-mkcert": "^2.1.0"
-  },
-  "overrides": {
-    "minimatch": "11.0.13",
-    "glob": "15.0.5"
   }
 }
